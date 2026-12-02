@@ -1,6 +1,8 @@
 # peloton-ftp-tester
 
-Peloton FTP Tester with live data feed
+Peloton FTP Tester with live data feed from a Data Fitness Connector "DFC". _Other bluetooth power meters may work. _
+The DFC is designed to broadcast Power and Cadence from the peloton over Bluetooth and Ant+ to other devices
+  - https://intelligenate.com/dfc.html
 
 This project extends [lazydictionary/FTP-Tester](https://github.com/lazydictionary/FTP-Tester). In a supported Chrome browser on HTTPS or localhost, select **Connect DFC** on the test screen to display measured watts and cadence and calculate FTP from measured power. You can also run either test without a sensor.
 
