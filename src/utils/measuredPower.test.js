@@ -61,3 +61,19 @@ test('half-second DFC packets give steady cadence across rollover and zero while
     if (i === 20) expect(rpm).toBe(0);
   }
 });
+
+test('cadence responds on the next crank advance when speed doubles', () => {
+  const read = cyclingPowerDecoder();
+  const view = new DataView(new ArrayBuffer(8));
+  view.setUint16(0, 32, true);
+  function packet(rev, ms) {
+    view.setUint16(4, rev, true);
+    view.setUint16(6, ms * 1024 / 1000, true);
+    return read(view, ms).rpm;
+  }
+  packet(0, 0);
+  packet(1, 1000);
+  expect(packet(2, 2000)).toBe(60);
+  expect(packet(3, 2500)).toBe(120);
+  expect(packet(3, 3000)).toBe(120);
+});
