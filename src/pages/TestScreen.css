@@ -363,3 +363,17 @@
 .range-cue { position: absolute; left: calc(50% + 10px); padding: 1px 4px; border-radius: 4px; font-weight: 650; color: var(--current-ink); background: var(--bg-card); }
 .range-cue.low { bottom: 0; }
 .range-cue.high { top: 0; }
+
+.step-label-row {
+  position: absolute;
+  inset-inline: 0;
+  display: flex;
+  pointer-events: none;
+  font-size: .875rem;
+  line-height: 1.5;
+  font-weight: 700;
+  color: var(--target-ink);
+}
+.step-label-row::before { content: ''; flex: 0 1 var(--edge); }
+.step-label-row span { flex: none; white-space: nowrap; background: var(--bg-card); }
+.step-label-row ~ .range-cue { left: auto; right: calc(50% + 10px); }

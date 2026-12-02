@@ -27,11 +27,15 @@ export default function UpcomingPower({ activeTime, running, samples, targetAt, 
   const y = power => 100 * (high - power) / (high - low);
   let previousTarget = targetAt(Math.floor(start));
   let steps = '';
+  let nextStep;
   if (start < end) {
     steps = `M${x(start)} ${y(previousTarget)}`;
-    for (let second = Math.floor(start) + 1; second < end; second++) {
+    for (let second = Math.floor(start) + 1; second <= end && second < duration; second++) {
       const value = targetAt(second);
-      if (value !== previousTarget) steps += ` H${x(second)} V${y(value)}`;
+      if (value !== previousTarget) {
+        steps += ` H${x(second)} V${y(value)}`;
+        if (!nextStep && second > now) nextStep = { second, value };
+      }
       previousTarget = value;
     }
     steps += ` H${x(end)}`;
@@ -57,7 +61,7 @@ export default function UpcomingPower({ activeTime, running, samples, targetAt, 
   const cue = watts == null ? '' : watts < low ? 'Power too low' : watts > high ? 'Power too high' : '';
 
   return (
-    <div className="upcoming-power" role="img" aria-label={`Power over 45 seconds before and after Now. Target ${Math.round(target)} watts. Current power: ${watts ?? 'unavailable'}. ${cue}`}>
+    <div className="upcoming-power" role="img" aria-label={`Power over 45 seconds before and after Now. Target ${Math.round(target)} watts. Current power: ${watts ?? 'unavailable'}. ${cue} ${nextStep ? `Next target: ${Math.round(nextStep.value)} watts.` : ''}`}>
       <div className="upcoming-scale" aria-hidden="true">
         {graduations.map(f => <span key={f} style={{ top: `${100 * f}%` }}>{Math.round(high - f * (high - low))} W</span>)}
       </div>
@@ -66,6 +70,14 @@ export default function UpcomingPower({ activeTime, running, samples, targetAt, 
           <path d={steps} stroke="var(--target-ink)" strokeWidth="3" />
           <path d={history} stroke="var(--current-ink)" strokeWidth="2" />
         </svg>
+        {nextStep && (
+          <div className="step-label-row" aria-hidden="true" style={{
+            '--edge': `${100 * x(nextStep.second) / 90}%`,
+            bottom: `clamp(3px, calc(${100 - y(nextStep.value)}% + 3px), calc(100% - 1.5em))`
+          }}>
+            <span>{Math.round(nextStep.value)} W</span>
+          </div>
+        )}
         {watts != null && <span className="live-power-dot" style={{ top: `${Math.max(0, Math.min(100, y(watts)))}%` }} />}
         {cue && <span className={'range-cue ' + (watts < low ? 'low' : 'high')}>{cue}</span>}
       </div>
