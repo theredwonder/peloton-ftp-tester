@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import UpcomingPower from '../components/UpcomingPower';
 import PowerGraph from '../components/PowerGraph';
 import Timer from '../components/Timer';
 import CountdownOverlay from '../components/CountdownOverlay';
@@ -214,14 +215,14 @@ export default function TestScreen({
     }
   };
 
-  const targetPower = useMemo(() => {
+  const targetAt = useCallback(seconds => {
     if (testType === '20min') {
-      const protocolPower = protocol?.calculatePower?.(goalFTP, elapsedSeconds);
+      const protocolPower = protocol?.calculatePower?.(goalFTP, seconds);
       return protocolPower ?? goalFTP * 0.95;
     }
-    const stage = Math.floor(elapsedSeconds / 60);
+    const stage = Math.floor(seconds / 60);
     return currentFTP * (stage < 5 ? 0.46 : 0.46 + 0.06 * (stage - 4));
-  }, [testType, goalFTP, currentFTP, elapsedSeconds, protocol]);
+  }, [testType, goalFTP, currentFTP, protocol]);
 
   const handleEndTest = () => {
     stopClock();
@@ -295,9 +296,14 @@ export default function TestScreen({
 
       <div className="top-row">
         <div className={`power-display ${isFlashing ? 'flashing' : ''}`}>
-          <div className="power-value">
-            {Math.round(targetPower)}
-            <span className="power-unit">Watts</span>
+          <div className="power-row">
+            <span>Target Power</span>
+            <strong>{Math.round(targetAt(elapsedSeconds))} <small>W</small></strong>
+          </div>
+          <div className="power-row current-power">
+            <span>Current Power</span>
+            <strong>{dfc.live?.watts ?? '—'} <small>W</small></strong>
+            <small>{dfc.live?.rpm ?? '—'} RPM</small>
           </div>
         </div>
         <div className="timer-controls">
@@ -314,19 +320,23 @@ export default function TestScreen({
           >
             End Test
           </button>
+          {navigator.bluetooth && window.isSecureContext && (
+            <>
+              <button className={`dfc-button ${dfc.status === 'DFC connected' ? 'connected' : ''}`}
+                onClick={dfc.connect} disabled={['Connecting…', 'DFC connected'].includes(dfc.status)}>
+                {dfc.status === 'DFC connected' ? dfc.status : 'Connect DFC'}
+              </button>
+              {dfc.status && dfc.status !== 'DFC connected' && <span role="status">{dfc.status}</span>}
+            </>
+          )}
         </div>
       </div>
 
-      {navigator.bluetooth && window.isSecureContext && (
-        <div className="dfc-controls">
-          <button onClick={dfc.connect} disabled={['Connecting…', 'DFC connected'].includes(dfc.status)}>
-            {dfc.status === 'DFC connected' ? dfc.status : 'Connect DFC'}
-          </button>
-          {dfc.status && dfc.status !== 'DFC connected' && <span role="status">{dfc.status}</span>}
-          {dfc.instrumented && <span>Measured: {dfc.live?.watts ?? '—'} W · {dfc.live?.rpm ?? '—'} rpm</span>}
-        </div>
-      )}
-      <div className="graph-container">
+      <div className="graph-container upcoming-card">
+        <UpcomingPower elapsed={elapsedSeconds} targetAt={targetAt} watts={dfc.live?.watts}
+          duration={testType === '20min' ? 1200 : Infinity} />
+      </div>
+      <div className="graph-container overview-card">
         <PowerGraph 
           currentFTP={currentFTP}
           goalFTP={goalFTP}
