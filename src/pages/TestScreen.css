@@ -328,3 +328,10 @@
   min-height: 0;
   height: auto;
 }
+.dfc-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin: .5rem 0;
+}

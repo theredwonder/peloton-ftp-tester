@@ -6,7 +6,8 @@ const ResultsScreen = ({
   currentFTP, 
   elapsedSeconds, 
   testType, 
-  calculatedFTP, 
+  calculatedFTP,
+  measured,
   onClose, 
   onNewTest,
   darkMode
@@ -18,7 +19,7 @@ const ResultsScreen = ({
   };
 
   // Calculate peak power (for ramp test) or average power (for 20min test)
-  const peakPower = testType === 'ramp' 
+  const peakPower = measured ? Math.round(measured.average) : testType === 'ramp'
     ? Math.round(calculatedFTP / 0.75) // Reverse calculate from FTP for ramp
     : Math.round(calculatedFTP / 0.95); // Reverse calculate from FTP for 20min
 
@@ -37,6 +38,7 @@ const ResultsScreen = ({
           <p className="results-subtitle">
             {testType === 'ramp' ? 'Your ramp test results' : 'Your 20-minute test results'}
           </p>
+          {measured && measured.ftp === null ? <p role="status">Insufficient measured data</p> : <>
           <div className="results-ftp-box">
             <div className="results-ftp-label">
               <Zap className="results-ftp-icon" size={24} />
@@ -67,9 +69,10 @@ const ResultsScreen = ({
           </div>
           <div className="results-note">
             {testType === 'ramp' 
-              ? 'FTP calculated as 75% of your highest 60s average power'
+              ? `FTP calculated as ${measured ? Number((measured.multiplier * 100).toFixed(2)) : 75}% of your highest 60s average power`
               : 'FTP calculated as 95% of your 20-minute average power'}
           </div>
+          </>}
           <div className="results-actions">
             {onNewTest && (
               <button className="results-btn" onClick={onNewTest}>

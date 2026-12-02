@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import PowerGraph from '../components/PowerGraph';
 import Timer from '../components/Timer';
 import CountdownOverlay from '../components/CountdownOverlay';
+import useDfc from './useDfc';
+import { measuredSeries, scoreMeasured } from '../utils/measuredPower';
 import './TestScreen.css';
 
 export default function TestScreen({ 
@@ -23,6 +25,30 @@ export default function TestScreen({
   const powerHistory = useRef([]);
   const audioContextRef = useRef(null);
   const lastFlashState = useRef(false);
+
+  const clock = useRef({ elapsed: 0, started: null });
+  const dfc = useDfc(clock);
+  const activeTime = () => {
+    const { elapsed, started } = clock.current;
+    return elapsed + (started === null ? 0 : performance.now() - started);
+  };
+  function stopClock() {
+    if (clock.current.started !== null) {
+      const now = performance.now();
+      dfc.record(null, now);
+      clock.current.elapsed += now - clock.current.started;
+      clock.current.started = null;
+      setElapsedSeconds(Math.floor(clock.current.elapsed / 1000));
+    }
+    setIsRunning(false);
+  }
+  function toggleClock() {
+    if (isRunning) return stopClock();
+    const now = performance.now();
+    clock.current.started = now;
+    dfc.start(now);
+    setIsRunning(true);
+  }
 
   // Audio generation functions
   const createAudioContext = useCallback(() => {
@@ -152,8 +178,8 @@ export default function TestScreen({
     let interval;
     if (isRunning) {
       interval = setInterval(() => {
-        setElapsedSeconds(prev => prev + 1);
-      }, 1000);
+        setElapsedSeconds(Math.floor(activeTime() / 1000));
+      }, 200);
     }
     return () => clearInterval(interval);
   }, [isRunning]);
@@ -198,7 +224,7 @@ export default function TestScreen({
   }, [testType, goalFTP, currentFTP, elapsedSeconds, protocol]);
 
   const handleEndTest = () => {
-    setIsRunning(false);
+    stopClock();
     
     // Clean up audio context
     if (audioContextRef.current) {
@@ -208,10 +234,14 @@ export default function TestScreen({
     
     setShowConfetti(true);
     setConfettiActive(true);
-    const calculatedFTP = calculateFTP();
+    const measured = dfc.instrumented
+      ? scoreMeasured(dfc.samples.current, clock.current.elapsed, testType, rampTestPercentage)
+      : null;
+    const calculatedFTP = measured ? measured.ftp : calculateFTP();
     onShowResults({
       currentFTP,
-      elapsedSeconds,
+      elapsedSeconds: Math.floor(clock.current.elapsed / 1000),
+      measured,
       testType,
       calculatedFTP,
       peakPower: testType === 'ramp' 
@@ -274,7 +304,7 @@ export default function TestScreen({
           <Timer 
             seconds={elapsedSeconds}
             isRunning={isRunning}
-            onToggle={() => setIsRunning(!isRunning)}
+            onToggle={toggleClock}
             testType={testType}
             darkMode={darkMode}
           />
@@ -287,12 +317,22 @@ export default function TestScreen({
         </div>
       </div>
 
+      {navigator.bluetooth && window.isSecureContext && (
+        <div className="dfc-controls">
+          <button onClick={dfc.connect} disabled={['Connecting…', 'DFC connected'].includes(dfc.status)}>
+            {dfc.status === 'DFC connected' ? dfc.status : 'Connect DFC'}
+          </button>
+          {dfc.status && dfc.status !== 'DFC connected' && <span role="status">{dfc.status}</span>}
+          {dfc.instrumented && <span>Measured: {dfc.live?.watts ?? '—'} W · {dfc.live?.rpm ?? '—'} rpm</span>}
+        </div>
+      )}
       <div className="graph-container">
         <PowerGraph 
           currentFTP={currentFTP}
           goalFTP={goalFTP}
           testType={testType}
           elapsedSeconds={elapsedSeconds}
+          measured={dfc.instrumented ? measuredSeries(dfc.samples.current, activeTime()) : null}
           protocol={protocol}
           darkMode={darkMode}
         />

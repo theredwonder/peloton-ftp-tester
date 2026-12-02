@@ -39,9 +39,11 @@ export default function PowerGraph({
   goalFTP,
   testType, 
   elapsedSeconds,
+  measured = null,
   protocol = null,
   darkMode = false
 }) {
+  const hasMeasured = measured !== null;
   const canvasRef = useRef(null);
   const chartRef = useRef(null);
   const containerRef = useRef(null);
@@ -159,7 +161,7 @@ export default function PowerGraph({
         labels,
         datasets: [{
           label: 'Target Power',
-          data,
+          data: hasMeasured ? data.map((y, x) => ({ x, y })) : data,
           borderColor: darkMode ? '#66BB6A' : '#4CAF50',
           borderWidth: 3,
           tension: 0,
@@ -182,10 +184,11 @@ export default function PowerGraph({
         },
         interaction: {
           intersect: false,
-          mode: 'index'
+          mode: hasMeasured ? 'nearest' : 'index'
         },
         scales: {
           x: {
+            type: hasMeasured ? 'linear' : 'category',
             title: { 
               display: true, 
               text: 'Time (minutes)',
@@ -215,8 +218,10 @@ export default function PowerGraph({
               text: 'Power (watts)',
               color: darkMode ? '#b0b0b0' : '#666666'
             },
-            min: yMin,
-            max: yMax,
+            min: hasMeasured ? undefined : yMin,
+            max: hasMeasured ? undefined : yMax,
+            suggestedMin: yMin,
+            suggestedMax: yMax,
             grid: {
               color: darkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
             },
@@ -230,7 +235,7 @@ export default function PowerGraph({
           legend: { display: false },
           tooltip: {
             enabled: true,
-            mode: 'index',
+            mode: hasMeasured ? 'nearest' : 'index',
             intersect: false,
             backgroundColor: darkMode ? '#2d2d2d' : '#ffffff',
             titleColor: darkMode ? '#ffffff' : '#1a1a1a',
@@ -254,7 +259,9 @@ export default function PowerGraph({
                 return `Power: ${powerValue} watts`;
               },
               title: (context) => {
-                return `Time: ${context[0].label}`;
+                if (!hasMeasured) return `Time: ${context[0].label}`;
+                const seconds = Math.round(context[0].parsed.x * 60);
+                return `Time: ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
               },
             },
             displayColors: false,
@@ -269,6 +276,7 @@ export default function PowerGraph({
               yMax: ftpValue * threshold.max,
               backgroundColor: `${zoneColors[index + 1]}80`,
               borderWidth: 0,
+              adjustScaleRange: false,
               drawTime: 'beforeDatasetsDraw',
               xScaleID: 'x',
               yScaleID: 'y',
@@ -308,7 +316,24 @@ export default function PowerGraph({
     }
 
     return cleanup;
-  }, [data, labels, currentFTP, goalFTP, testType, darkMode, updateStaticMarker]);
+  }, [hasMeasured, data, labels, currentFTP, goalFTP, testType, darkMode, updateStaticMarker]);
+
+  useEffect(() => {
+    const chart = chartRef.current;
+    if (!chart || !measured) return;
+    const points = [];
+    let previousEnd;
+    for (const { start, end, watts } of measured) {
+      if (previousEnd !== undefined && start > previousEnd) points.push({ x: start / 60000, y: null });
+      points.push({ x: start / 60000, y: watts }, { x: end / 60000, y: watts });
+      previousEnd = end;
+    }
+    chart.data.datasets[1] = {
+      label: 'Measured watts', data: points, borderColor: '#1565c0', borderWidth: 2,
+      pointRadius: 0, spanGaps: false, order: -1
+    };
+    chart.update('none');
+  }, [measured, darkMode]);
 
   // Update moving marker position
   useEffect(() => {
