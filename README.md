@@ -8,13 +8,7 @@ This project extends [lazydictionary/FTP-Tester](https://github.com/lazydictiona
 
 # FTP Test App 🚴‍♂️
 
-https://ftp-tester.vercel.app/
-
 A modern, responsive web application for conducting Functional Threshold Power (FTP) tests for cyclists. Pull it up on your phone or desktop internet browser and start testing. Choose between a ramp test or a traditional 20-minute test.
-
-Financial support isn't needed, but donations made mentioning Android or iOS apps will let me know the popularity of releasing this as an app in their respective app stores.
-
-<a href="https://www.buymeacoffee.com/lazydictionary" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
 
 ## 🎯 What is FTP Testing?
 
@@ -105,7 +99,5 @@ Functional Threshold Power (FTP) is the maximum power a cyclist can sustain for 
 ## 🤝 Feature Requests/Contributing
 
 Feedback and requests are welcome! Message me on reddit (/u/lazydictionary), or open an issue with the "feature request" label on GitHub.
-
-Financial support isn't needed, but is welcomed at https://buymeacoffee.com/lazydictionary
 
 **Happy Testing! 🚴‍♂️💨**
