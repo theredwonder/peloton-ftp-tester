@@ -322,20 +322,32 @@
 .test-screen .upcoming-card { height: 177px; padding-block: 11.5px; margin-bottom: 12px; }
 .upcoming-power {
   height: 150px; width: 100%; display: grid;
-  grid-template: 1fr auto / auto 1fr;
+  grid-template: 1fr 18px / 5.5ch 1fr;
   gap: 8px; padding: 8px 6px 0 0;
   color: var(--text-secondary); font-size: .875rem; font-variant-numeric: tabular-nums;
 }
-.upcoming-scale { display: flex; flex-direction: column; justify-content: space-between; }
+.upcoming-scale { position: relative; font-size: .8rem; }
+.upcoming-scale span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
 .upcoming-plot {
   position: relative;
   border-left: 1px solid var(--text-muted); border-bottom: 1px solid var(--text-muted);
-  background: linear-gradient(to right, var(--border-color) 1px, transparent 1px) left / 33.333% 100%;
+  background:
+    linear-gradient(to bottom, var(--border-color) 1px, transparent 1px) top / 100% 25%,
+    linear-gradient(to right, var(--border-color) 1px, transparent 1px) left / 16.6667% 100%;
 }
-.upcoming-plot svg { display: block; width: 100%; height: 100%; position: absolute; overflow: visible; }
+.upcoming-plot svg { display: block; width: 100%; height: 100%; position: absolute; overflow: hidden; }
 .live-power-dot {
-  position: absolute; left: 0; transform: translate(-50%, -50%);
+  position: absolute; left: 50%; transform: translate(-50%, -50%);
   width: 15px; height: 15px; border-radius: 50%;
   background: var(--current-ink); border: 2px solid var(--bg-card);
 }
-.upcoming-time { grid-column: 2; display: flex; justify-content: space-between; }
+.upcoming-plot svg path { fill: none; vector-effect: non-scaling-stroke; }
+.upcoming-plot::before { content: ''; position: absolute; left: 50%; height: 100%; border-left: 1px dashed var(--text-muted); }
+.upcoming-time { grid-column: 2; position: relative; font-size: clamp(.7rem, 2.5vw, .875rem); }
+.upcoming-time span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.upcoming-time span:first-child { transform: none; }
+.upcoming-time span:last-child { transform: translateX(-100%); }
+.upcoming-time span:nth-child(4) { font-weight: 700; }
+.range-cue { position: absolute; left: calc(50% + 10px); padding: 1px 4px; border-radius: 4px; font-weight: 650; color: var(--current-ink); background: var(--bg-card); }
+.range-cue.low { bottom: 0; }
+.range-cue.high { top: 0; }

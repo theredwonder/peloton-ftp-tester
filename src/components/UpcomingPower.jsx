@@ -1,34 +1,77 @@
-import React from 'react';
+import React, { useLayoutEffect, useState } from 'react';
+import { FRESH_MS } from '../utils/measuredPower';
 
-const horizon = 90;
+const offsets = [-45, -30, -15, 0, 15, 30, 45];
+const graduations = [0, 0.25, 0.5, 0.75, 1];
 
-export default function UpcomingPower({ elapsed, targetAt, watts, duration = Infinity }) {
-  const end = Math.max(0, Math.min(horizon, duration - elapsed));
-  const steps = [];
-  for (let offset = 0; offset < end; offset++) {
-    const target = targetAt(elapsed + offset);
-    if (!steps.length || target !== steps[steps.length - 1].target) steps.push({ offset, target });
+export default function UpcomingPower({ activeTime, running, samples, targetAt, watts, duration = Infinity }) {
+  const [frame, setFrame] = useState(activeTime);
+  useLayoutEffect(() => {
+    if (!running) return;
+    let id;
+    function draw() {
+      setFrame(activeTime());
+      id = requestAnimationFrame(draw);
+    }
+    draw();
+    return () => cancelAnimationFrame(id);
+  }, [activeTime, running]);
+
+  const now = (running ? frame : activeTime()) / 1000;
+  const start = Math.max(0, now - 45);
+  const end = Math.min(duration, now + 45);
+  const target = targetAt(Math.min(Math.floor(now), duration - 1));
+  const low = target > 0 ? target * 0.8 : 0;
+  const high = target > 0 ? target * 1.2 : 100;
+  const x = seconds => seconds - now + 45;
+  const y = power => 100 * (high - power) / (high - low);
+  let previousTarget = targetAt(Math.floor(start));
+  let steps = '';
+  if (start < end) {
+    steps = `M${x(start)} ${y(previousTarget)}`;
+    for (let second = Math.floor(start) + 1; second < end; second++) {
+      const value = targetAt(second);
+      if (value !== previousTarget) steps += ` H${x(second)} V${y(value)}`;
+      previousTarget = value;
+    }
+    steps += ` H${x(end)}`;
   }
 
-  const values = steps.map(step => step.target);
-  if (watts != null) values.push(watts);
-  const low = Math.min(0, ...values);
-  const high = Math.max(100, Math.ceil((Math.max(0, ...values) + 20) / 50) * 50);
-  const y = power => 100 * (high - power) / (high - low);
-  const line = steps.map(({ offset, target }, i) => (
-    i === 0 ? `M0 ${y(target)}` : `H${offset} V${y(target)}`
-  )).join(' ');
+  // Include one preceding point so a continuous segment enters at the left edge.
+  let first = samples.length;
+  while (first > 0 && samples[first - 1].time >= start * 1000) first--;
+  let previous;
+  let history = '';
+  for (let i = Math.max(0, first - 1); i < samples.length; i++) {
+    const sample = samples[i];
+    if (sample.time > now * 1000) break;
+    // The recorder's resume seed represents a held reading from before resume.
+    if (sample.watts == null || sample.expires != null) {
+      previous = null;
+      continue;
+    }
+    const continuous = previous && sample.time - previous.time <= FRESH_MS;
+    history += `${continuous ? 'L' : 'M'}${x(sample.time / 1000)} ${y(sample.watts)} `;
+    previous = sample;
+  }
+  const cue = watts == null ? '' : watts < low ? 'Power too low' : watts > high ? 'Power too high' : '';
 
   return (
-    <div className="upcoming-power" role="img" aria-label={`Upcoming target power, next 90 seconds. Current power: ${watts == null ? 'unavailable' : watts + ' watts'}.`}>
-      <div className="upcoming-scale" aria-hidden="true"><span>{high} W</span><span>{low} W</span></div>
+    <div className="upcoming-power" role="img" aria-label={`Power over 45 seconds before and after Now. Target ${Math.round(target)} watts. Current power: ${watts ?? 'unavailable'}. ${cue}`}>
+      <div className="upcoming-scale" aria-hidden="true">
+        {graduations.map(f => <span key={f} style={{ top: `${100 * f}%` }}>{Math.round(high - f * (high - low))} W</span>)}
+      </div>
       <div className="upcoming-plot">
         <svg viewBox="0 0 90 100" preserveAspectRatio="none" aria-hidden="true">
-          {line && <path d={`${line} H${end}`} fill="none" stroke="var(--target-ink)" strokeWidth="4" vectorEffect="non-scaling-stroke" />}
+          <path d={steps} stroke="var(--target-ink)" strokeWidth="3" />
+          <path d={history} stroke="var(--current-ink)" strokeWidth="2" />
         </svg>
-        {watts != null && <span className="live-power-dot" style={{ top: `${y(watts)}%` }} />}
+        {watts != null && <span className="live-power-dot" style={{ top: `${Math.max(0, Math.min(100, y(watts)))}%` }} />}
+        {cue && <span className={'range-cue ' + (watts < low ? 'low' : 'high')}>{cue}</span>}
       </div>
-      <div className="upcoming-time" aria-hidden="true"><strong>Now</strong><span>+30 s</span><span>+60 s</span><span>+90 s</span></div>
+      <div className="upcoming-time" aria-hidden="true">
+        {offsets.map(t => <span key={t} style={{ left: `${(t + 45) / 90 * 100}%` }}>{t === 0 ? 'Now' : (t > 0 ? '+' + t : '−' + -t) + ' s'}</span>)}
+      </div>
     </div>
   );
 }

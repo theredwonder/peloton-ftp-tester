@@ -29,10 +29,10 @@ export default function TestScreen({
 
   const clock = useRef({ elapsed: 0, started: null });
   const dfc = useDfc(clock);
-  const activeTime = () => {
+  const activeTime = useCallback(() => {
     const { elapsed, started } = clock.current;
     return elapsed + (started === null ? 0 : performance.now() - started);
-  };
+  }, []);
   function stopClock() {
     if (clock.current.started !== null) {
       const now = performance.now();
@@ -183,7 +183,7 @@ export default function TestScreen({
       }, 200);
     }
     return () => clearInterval(interval);
-  }, [isRunning]);
+  }, [isRunning, activeTime]);
 
   const calculateFTP = () => {
     const history = powerHistory.current;
@@ -333,7 +333,8 @@ export default function TestScreen({
       </div>
 
       <div className="graph-container upcoming-card">
-        <UpcomingPower elapsed={elapsedSeconds} targetAt={targetAt} watts={dfc.live?.watts}
+        <UpcomingPower activeTime={activeTime} running={isRunning} samples={dfc.samples.current}
+          targetAt={targetAt} watts={dfc.live?.watts}
           duration={testType === '20min' ? 1200 : Infinity} />
       </div>
       <div className="graph-container overview-card">
