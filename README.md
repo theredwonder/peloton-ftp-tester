@@ -1,3 +1,9 @@
+# peloton-ftp-tester
+
+Peloton FTP Tester with live data feed
+
+This project extends [lazydictionary/FTP-Tester](https://github.com/lazydictionary/FTP-Tester). In a supported Chrome browser on HTTPS or localhost, select **Connect DFC** on the test screen to display measured watts and cadence and calculate FTP from measured power. You can also run either test without a sensor.
+
 # FTP Test App 🚴‍♂️
 
 https://ftp-tester.vercel.app/
