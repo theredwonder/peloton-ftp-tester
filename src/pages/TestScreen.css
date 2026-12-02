@@ -266,21 +266,33 @@
     font-size: 1.6rem;
   }
   
-  .power-display {
-    padding: 30px 15px;
+  .test-screen { padding: 12px; }
+  .test-screen .header { gap: 6px; margin-bottom: 16px; }
+  .test-screen .header h1 { font-size: clamp(1.15rem, 5vw, 1.6rem); }
+  .test-screen .top-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 8px;
+    margin-bottom: 14px;
   }
-  
-  .top-row {
-    flex-direction: column;
-    gap: 20px;
-    align-items: stretch;
+  .test-screen .power-display,
+  .test-screen .timer-controls { min-width: 0; padding: 10px 6px; }
+  .test-screen .power-row { font-size: 1rem; }
+  .test-screen .power-row strong { font-size: clamp(1.75rem, 8vw, 3rem); }
+  .test-screen .timer-controls { gap: 8px; }
+  .timer-controls .timer-container,
+  .timer-controls .end-test-button,
+  .timer-controls .dfc-button { width: 100%; min-width: 0; }
+  .timer-controls button {
+    min-height: 44px;
+    padding: 8px 4px;
+    border-radius: 14px;
+    font-size: 1rem;
   }
-  .power-display,
-  .timer-controls {
-    width: 100%;
-    margin-bottom: 0;
-    height: auto;
-  }
+  .timer-controls .timer-button { margin-top: 4px; }
+  .timer-controls .time-display { font-size: .9rem; padding-bottom: 0; }
+  .timer-controls .time-value { display: block; }
+  .timer-controls [role="status"] { font-size: .875rem; text-align: center; }
 }
 
 .power-display,
