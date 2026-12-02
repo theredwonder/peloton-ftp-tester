@@ -1,5 +1,7 @@
 # peloton-ftp-tester
 
+[Open the live Peloton FTP Tester](https://peloton-ftp-tester.vercel.app)
+
 Peloton FTP Tester with live data feed from a Data Fitness Connector "DFC". _Other bluetooth power meters may work. _
 The DFC is designed to broadcast Power and Cadence from the peloton over Bluetooth and Ant+ to other devices
   - https://intelligenate.com/dfc.html
