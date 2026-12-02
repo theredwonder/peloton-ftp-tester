@@ -40,8 +40,24 @@ test('decodes optional fields, counter and event-time rollover, and coasting', (
   expect(read(v, 0)).toEqual({ watts: 123, rpm: null });
   v.setUint16(13, 0, true);
   v.setUint16(15, 488, true);
-  expect(read(v, 1000).rpm).toBe(60);
-  expect(read(v, 2000).rpm).toBe(60);
-  expect(read(v, 3000).rpm).toBe(0);
+  expect(read(v, 1000).rpm).toBeNull();
+  v.setUint16(13, 2, true);
+  v.setUint16(15, 2536, true);
+  expect(read(v, 3000).rpm).toBe(60);
+  expect(read(v, 4000).rpm).toBe(60);
+  expect(read(v, 5000).rpm).toBe(0);
   expect(read(new DataView(v.buffer, 0, 15), 4000)).toBeNull();
+});
+
+test('half-second DFC packets give steady cadence across rollover and zero while coasting', () => {
+  const read = cyclingPowerDecoder();
+  const view = new DataView(new ArrayBuffer(8));
+  view.setUint16(0, 32, true);
+  for (let i = 0; i <= 20; i++) {
+    view.setUint16(4, 65533 + Math.min(8, Math.floor(i / 2)), true);
+    view.setUint16(6, 64512 + i * 512, true);
+    const { rpm } = read(view, i * 500);
+    if (i >= 6 && i < 20) expect(rpm).toBe(60);
+    if (i === 20) expect(rpm).toBe(0);
+  }
 });
